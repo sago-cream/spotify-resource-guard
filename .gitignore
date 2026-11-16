@@ -1,0 +1,5 @@
+/build/
+/evidence/*.txt
+/evidence/*.ndjson
+/evidence/*.sdef
+/evidence/systemstats-dashboard.json

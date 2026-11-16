@@ -1,0 +1,41 @@
+# Spotify Idle Guard
+
+A small native macOS agent that gracefully quits Spotify when it remains paused or stopped in the background and consumes sustained resources.
+
+The guard checks every 15 seconds. It requires five minutes of continuous background idle time and either at least 2% of one CPU core or at least 768 MiB of aggregate physical memory footprint for 90 seconds. Bringing Spotify forward, playing music, unreadable playback state, app restarts, and sampling gaps over 45 seconds reset the relevant timers. Playback and foreground status are checked again immediately before requesting a normal quit. The guard does not force-kill Spotify or launch it.
+
+CPU and physical footprint are measured through macOS libproc for Spotify and its child processes within Spotify's app bundle. Logs include separate renderer CPU and footprint values. CPU between samples only counts surviving processes with matching start identities; short-lived exited helpers may be undercounted. Playback comes from Spotify's installed scripting dictionary, using an Apple event addressed to its PID. macOS may require Automation consent; denied, unknown and timed-out queries prevent quitting.
+
+When Spotify is absent, the guard only checks running applications; it spawns no polling commands. Native metrics avoid running `ps`, Swift, Python or AppleScript interpreters every interval. Two sample logs are retained, capped at approximately 5 MiB each. Logs contain resource measurements and playback state, without track metadata.
+
+## Install and test
+
+Requires macOS and Xcode Command Line Tools:
+
+```sh
+./install.sh
+```
+
+This compiles and runs checks, installs `~/Applications/Spotify Idle Guard.app`, and registers `~/Library/LaunchAgents/dev.hsichen.spotify-idle-guard.plist` to run at login and restart if it exits. Re-running installation replaces this guard and resets its timers.
+
+```sh
+./build.sh
+"$HOME/Applications/Spotify Idle Guard.app/Contents/MacOS/spotify-idle-guard" --once --dry-run
+```
+
+The dry run observes one sample and cannot quit Spotify. Avoid launching a second continuous guard while the installed agent is running.
+
+## Status and disable
+
+- Current state: `~/Library/Application Support/Spotify Idle Guard/status.json`
+- Samples: `~/Library/Logs/Spotify Idle Guard/samples.ndjson`
+- Previous samples: `~/Library/Logs/Spotify Idle Guard/samples.previous.ndjson`
+- Agent errors: `~/Library/Logs/Spotify Idle Guard/launchd-error.log`
+
+```sh
+./uninstall.sh
+```
+
+This unloads the agent and removes its login registration. The app, source and logs remain available.
+
+The original resource investigation is in `evidence/report.md` and `evidence/summary.json`. Raw exported traces remain local in `evidence/` and are excluded from Git.
