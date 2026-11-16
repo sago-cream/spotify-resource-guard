@@ -1,0 +1,37 @@
+{
+  "requested_window": "2026-11-16 15:59\u201316:09 Asia/Taipei",
+  "available_interval": "2026-11-16 15:57:33\u201316:07:33 Asia/Taipei",
+  "snapshots": [
+    {
+      "time": "2026-11-16 15:47:33",
+      "anonmem_size": 1020881360,
+      "compressed_size": 512229376,
+      "process_count": 8,
+      "cpu_time": 445248586333,
+      "gpu_time": 107176484972,
+      "interrupt_wkups": 2597339
+    },
+    {
+      "time": "2026-11-16 15:57:33",
+      "anonmem_size": 1111599568,
+      "compressed_size": 524894208,
+      "process_count": 8,
+      "cpu_time": 462737378796,
+      "gpu_time": 107176484972,
+      "interrupt_wkups": 2620263
+    },
+    {
+      "time": "2026-11-16 16:07:33",
+      "anonmem_size": 1092250064,
+      "compressed_size": 594313216,
+      "process_count": 8,
+      "cpu_time": 480349743268,
+      "gpu_time": 107176484972,
+      "interrupt_wkups": 2637034
+    }
+  ],
+  "cpu_seconds": 17.612364472,
+  "cpu_percent_one_core": 2.9353940786666666,
+  "gpu_seconds": 0.0,
+  "exit_time": "2026-11-16 16:08:08 Asia/Taipei"
+}
