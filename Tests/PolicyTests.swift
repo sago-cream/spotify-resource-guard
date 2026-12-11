@@ -6,7 +6,7 @@ func runTests() {
         if !condition { fputs("FAIL: \(label)\n", stderr); exit(1) }
         checks += 1
     }
-    func feed(_ policy: inout GuardPolicy, from: Int = 0, through: Int = 300,
+    func feed(_ policy: inout GuardPolicy, from: Int = 0, through: Int = 90,
               state: String = "paused", background: Bool = true,
               cpu: Double? = 30, rendererCPU: Double? = 0, identity: String = "1:1") -> String? {
         var result: String?
@@ -17,8 +17,8 @@ func runTests() {
         return result
     }
     var p = GuardPolicy()
-    check(feed(&p, through: 285) == nil, "five minute grace")
-    check(feed(&p, from: 300, through: 300) == "sustained_cpu", "sustained idle CPU quits")
+    check(feed(&p, through: 75) == nil, "short CPU spike protected")
+    check(feed(&p, from: 90, through: 90) == "sustained_cpu", "90 seconds of paused excessive CPU suffices without a separate idle grace")
     p = GuardPolicy()
     check(feed(&p, cpu: 25) == "sustained_cpu", "total CPU threshold inclusive")
     p = GuardPolicy()
@@ -26,7 +26,7 @@ func runTests() {
     p = GuardPolicy()
     check(feed(&p, state: "stopped", cpu: 12, rendererCPU: 10) == "sustained_renderer_cpu", "stopped playback eligible")
     p = GuardPolicy()
-    check(feed(&p, through: 600, cpu: 0.024, rendererCPU: 0.0034) == nil, "ordinary idle Spotify stays open (previous memory-only quit)")
+    check(feed(&p, through: 86_400, cpu: 0.024, rendererCPU: 0.0034) == nil, "24 hours of paused low CPU never quits")
     p = GuardPolicy()
     check(feed(&p, through: 600, cpu: 3, rendererCPU: 2) == nil, "old CPU threshold no longer causes quits")
     p = GuardPolicy()
@@ -40,15 +40,20 @@ func runTests() {
     p = GuardPolicy()
     check(feed(&p, through: 600, cpu: 0.5) == nil, "low resources protected")
     p = GuardPolicy()
-    _ = feed(&p, through: 285)
-    check(feed(&p, from: 300, through: 300, state: "playing") == nil, "playback resets grace")
-    check(feed(&p, from: 315, through: 600) == nil, "fresh grace after playback")
+    _ = feed(&p, through: 75)
+    check(feed(&p, from: 90, through: 90, state: "playing") == nil, "playback resets CPU timer")
+    check(feed(&p, from: 105, through: 180) == nil, "fresh sustained interval after playback")
+    check(feed(&p, from: 195, through: 195) == "sustained_cpu", "quits only after fresh 90 second interval")
     p = GuardPolicy()
-    _ = feed(&p, through: 285)
-    check(feed(&p, from: 300, through: 300, identity: "2:2") == nil, "restart resets grace")
+    _ = feed(&p, through: 75, cpu: 12, rendererCPU: 10)
+    check(feed(&p, from: 90, through: 90, background: false, cpu: 12, rendererCPU: 10) == nil, "foreground resets renderer timer")
+    check(feed(&p, from: 105, through: 180, cpu: 12, rendererCPU: 10) == nil, "fresh sustained interval after foreground use")
     p = GuardPolicy()
-    _ = feed(&p, through: 285)
-    check(feed(&p, from: 400, through: 400) == nil, "sleep or sampling gap resets grace")
+    _ = feed(&p, through: 75)
+    check(feed(&p, from: 90, through: 90, identity: "2:2") == nil, "restart resets CPU timer")
+    p = GuardPolicy()
+    _ = feed(&p, through: 75)
+    check(feed(&p, from: 135, through: 135) == nil, "sleep or sampling gap resets CPU timer")
     p = GuardPolicy()
     _ = feed(&p, through: 300, cpu: 0)
     check(feed(&p, from: 315, through: 390) == nil, "brief CPU spike protected")
