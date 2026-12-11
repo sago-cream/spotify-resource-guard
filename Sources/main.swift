@@ -4,8 +4,8 @@ import Carbon
 let spotifyID = "com.spotify.client"
 let args = CommandLine.arguments
 let fileManager = FileManager.default
-let support = fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Spotify Idle Guard")
-let logs = fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Spotify Idle Guard")
+let support = fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Spotify Resource Guard")
+let logs = fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Spotify Resource Guard")
 let statusURL = support.appendingPathComponent("status.json")
 let traceURL = logs.appendingPathComponent("samples.ndjson")
 let once = args.contains("--once")

@@ -1,4 +1,4 @@
-# Spotify Idle Guard
+# Spotify Resource Guard
 
 A small native macOS agent that gracefully quits Spotify when it remains paused or stopped in the background and consumes sustained CPU resources.
 
@@ -21,21 +21,21 @@ Requires macOS and Xcode Command Line Tools:
 ./install.sh
 ```
 
-This compiles and runs checks, installs `~/Applications/Spotify Idle Guard.app`, and registers `~/Library/LaunchAgents/dev.hsichen.spotify-idle-guard.plist` to run at login and restart if it exits. Re-running installation replaces this guard and resets its timers.
+This compiles and runs checks, installs `~/Applications/Spotify Resource Guard.app`, and registers `~/Library/LaunchAgents/dev.hsichen.spotify-resource-guard.plist` to run at login and restart if it exits. Re-running installation replaces this guard and resets its timers. When upgrading from Spotify Idle Guard, the installer unloads the legacy job, moves its logs and state to the new directories, and retains its bundle/signing identifier for macOS Automation consent. Previous generated app bundles and plists are retained under `build/install.*` for rollback.
 
 ```sh
 ./build.sh
-"$HOME/Applications/Spotify Idle Guard.app/Contents/MacOS/spotify-idle-guard" --once --dry-run
+"$HOME/Applications/Spotify Resource Guard.app/Contents/MacOS/spotify-resource-guard" --once --dry-run
 ```
 
 The dry run observes one sample and cannot quit Spotify. Avoid launching a second continuous guard while the installed agent is running.
 
 ## Status and disable
 
-- Current state: `~/Library/Application Support/Spotify Idle Guard/status.json`
-- Samples: `~/Library/Logs/Spotify Idle Guard/samples.ndjson`
-- Previous samples: `~/Library/Logs/Spotify Idle Guard/samples.previous.ndjson`
-- Agent errors: `~/Library/Logs/Spotify Idle Guard/launchd-error.log`
+- Current state: `~/Library/Application Support/Spotify Resource Guard/status.json`
+- Samples: `~/Library/Logs/Spotify Resource Guard/samples.ndjson`
+- Previous samples: `~/Library/Logs/Spotify Resource Guard/samples.previous.ndjson`
+- Agent errors: `~/Library/Logs/Spotify Resource Guard/launchd-error.log`
 
 ```sh
 ./uninstall.sh
