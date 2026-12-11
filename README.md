@@ -1,8 +1,13 @@
 # Spotify Idle Guard
 
-A small native macOS agent that gracefully quits Spotify when it remains paused or stopped in the background and consumes sustained resources.
+A small native macOS agent that gracefully quits Spotify when it remains paused or stopped in the background and consumes sustained CPU resources.
 
-The guard checks every 15 seconds. It requires five minutes of continuous background idle time and either at least 2% of one CPU core or at least 768 MiB of aggregate physical memory footprint for 90 seconds. Bringing Spotify forward, playing music, unreadable playback state, app restarts, and sampling gaps over 45 seconds reset the relevant timers. Playback and foreground status are checked again immediately before requesting a normal quit. The guard does not force-kill Spotify or launch it.
+The guard checks every 15 seconds. It requires five minutes of continuous background idle time and at least one of these CPU conditions sustained for 90 seconds:
+
+- Renderer CPU at least **10% of one core** (`sustained_renderer_cpu`).
+- Total Spotify CPU at least **25% of one core** (`sustained_cpu`), to catch heavy work in other helpers too.
+
+Memory footprint is logged for diagnosis only; it never triggers a quit. The former 768 MiB memory rule was closing Spotify even at near-zero CPU, contrary to the original goal of protecting against background rendering heat. GPU activity and temperature are not measured directly. Bringing Spotify forward, playing music, unreadable playback state, app restarts, and sampling gaps over 45 seconds reset the relevant timers. Missing or below-threshold CPU samples reset their respective sustained CPU timers. Playback and foreground status are checked again immediately before requesting a normal quit. The guard does not force-kill Spotify or launch it.
 
 CPU and physical footprint are measured through macOS libproc for Spotify and its child processes within Spotify's app bundle. Logs include separate renderer CPU and footprint values. CPU between samples only counts surviving processes with matching start identities; short-lived exited helpers may be undercounted. Playback comes from Spotify's installed scripting dictionary, using an Apple event addressed to its PID. macOS may require Automation consent; denied, unknown and timed-out queries prevent quitting.
 

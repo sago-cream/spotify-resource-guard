@@ -112,7 +112,7 @@ func tick() {
         let background = NSWorkspace.shared.frontmostApplication?.processIdentifier != app.processIdentifier && !app.isActive
         let identity = "\(app.processIdentifier):\(current[0].birth)"
         let reason = policy.evaluate(now: now, identity: identity, background: background,
-                                     playback: state, cpu: cpu, footprint: footprint)
+                                     playback: state, cpu: cpu, rendererCPU: rendererCPU)
         var entry: [String: Any] = ["time": timestamp, "pid": app.processIdentifier,
             "playback": state, "background": background, "footprint_bytes": footprint,
             "renderer_footprint_bytes": current.filter { $0.renderer != 0 }.reduce(UInt64(0)) { $0 + $1.footprint },
