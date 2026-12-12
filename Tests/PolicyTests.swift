@@ -80,6 +80,19 @@ func runTests() {
     var metrics = [GuardMetric](repeating: GuardMetric(), count: 256)
     let count = guard_metrics(getpid(), &metrics, 256)
     check(count > 0 && metrics[0].footprint > 0, "live native metrics")
+    // Compare against an independent CPU clock so a tick/ns mix-up fails on Apple silicon.
+    func processSeconds() -> Double {
+        var usage = rusage()
+        precondition(getrusage(RUSAGE_SELF, &usage) == 0)
+        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+            + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
+    }
+    let initialCPU = metrics[0].cpu_ns
+    let start = processSeconds()
+    while processSeconds() - start < 0.1 { }
+    check(guard_metrics(getpid(), &metrics, 256) > 0, "second native sample")
+    let measured = Double(metrics[0].cpu_ns - initialCPU) / 1e9
+    check(abs(measured - (processSeconds() - start)) < 0.01, "native CPU counter is in nanoseconds")
     var children: [Process] = []
     for _ in 0..<4 {
         let child = Process()
