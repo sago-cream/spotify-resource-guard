@@ -53,5 +53,7 @@ done
 mv "$staged_app" "$app"
 mv "$staged_agent" "$agent"
 launchctl bootstrap "gui/$UID" "$agent"
-launchctl print "gui/$UID/$label"
+launchctl print "gui/$UID/$label" >/dev/null
+echo "Spotify Resource Guard is registered and will start at login."
+echo "Open Spotify and allow access when macOS asks. You can close this window."
 echo "Previous installation (if any) retained at $stage for rollback."

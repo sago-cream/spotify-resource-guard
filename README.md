@@ -2,6 +2,28 @@
 
 A small native macOS agent that gracefully quits Spotify when it remains paused or stopped in the background and consumes sustained CPU resources.
 
+## Quick start on Mac
+
+1. [Download the ZIP](https://github.com/sago-cream/spotify-resource-guard/archive/refs/heads/main.zip) and unzip it in Downloads.
+2. Double-click **Install.command** in the extracted folder. If Apple offers to install Command Line Tools, finish that first and double-click again.
+3. Once the guard is registered, open Spotify and click **Allow** when macOS asks for access. The guard starts automatically at login.
+
+If macOS blocks the downloaded script, review it first, then paste this into Terminal with the folder still in Downloads:
+
+```sh
+zsh ~/Downloads/spotify-resource-guard-main/Install.command
+```
+
+Already have Git and repository access? Run this in Terminal instead:
+
+```sh
+git clone https://github.com/sago-cream/spotify-resource-guard.git && cd spotify-resource-guard && ./Install.command
+```
+
+To check permissions, open **System Settings → Privacy & Security → Automation** and allow the guard to control Spotify. Without permission it leaves Spotify running.
+
+## When Spotify quits
+
 The guard checks every 15 seconds. It only requests a quit if Spotify is paused or stopped in the background **and** at least one of these CPU conditions is sustained for 90 seconds while in that state:
 
 - Renderer CPU at least **10% of one core** (`sustained_renderer_cpu`).
@@ -13,7 +35,7 @@ CPU and physical footprint are measured through macOS libproc for Spotify and it
 
 When Spotify is absent, the guard only checks running applications; it spawns no polling commands. Native metrics avoid running `ps`, Swift, Python or AppleScript interpreters every interval. Two sample logs are retained, capped at approximately 5 MiB each. Logs contain resource measurements and playback state, without track metadata.
 
-## Install and test
+## Installation details and testing
 
 Requires macOS and Xcode Command Line Tools:
 
@@ -31,6 +53,8 @@ This compiles and runs checks, installs `~/Applications/Spotify Resource Guard.a
 The dry run observes one sample and cannot quit Spotify. Avoid launching a second continuous guard while the installed agent is running.
 
 ## Status and disable
+
+To disable the guard, open Terminal, type `zsh ` (including the space), drag **uninstall.sh** from the extracted folder into Terminal and press Return.
 
 - Current state: `~/Library/Application Support/Spotify Resource Guard/status.json`
 - Samples: `~/Library/Logs/Spotify Resource Guard/samples.ndjson`
