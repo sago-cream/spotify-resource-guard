@@ -4,7 +4,7 @@ A small native macOS agent that gracefully quits Spotify when it remains paused 
 
 ## Quick start on Mac
 
-1. [Download the ZIP](https://github.com/sago-cream/spotify-resource-guard/archive/refs/heads/main.zip) and unzip it in Downloads.
+1. [Download the ZIP](https://codeload.github.com/sago-cream/spotify-resource-guard/zip/refs/heads/main) and unzip it in Downloads.
 2. Double-click **Install.command** in the extracted folder. If Apple offers to install Command Line Tools, finish that first and double-click again.
 3. Once the guard is registered, open Spotify and click **Allow** when macOS asks for access. The guard starts automatically at login.
 
