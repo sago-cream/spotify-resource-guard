@@ -47,6 +47,7 @@ func writeJSON(_ object: [String: Any], to url: URL) {
 }
 
 func record(_ object: [String: Any]) {
+    if !once { Monitor.shared.update(object) }
     writeJSON(object, to: statusURL)
     guard var data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else { return }
     data.append(10)
@@ -147,10 +148,5 @@ if let index = args.firstIndex(of: "--probe-pid"), index + 1 < args.count, let p
 }
 try fileManager.createDirectory(at: support, withIntermediateDirectories: true)
 try fileManager.createDirectory(at: logs, withIntermediateDirectories: true)
-_ = NSApplication.shared
-NSApp.setActivationPolicy(.prohibited)
 if once { tick(); exit(0) }
-let timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { _ in tick() }
-timer.tolerance = 3
-tick()
-RunLoop.main.run()
+GuardApp.main()
