@@ -1,36 +1,36 @@
 import Foundation
 
 struct GuardPolicy {
-    var sustainedSeconds: Double = 90
-    // Percent of one CPU core, not percent of the whole machine.
-    var cpuThreshold: Double = 25
-    var rendererCPUThreshold: Double = 10
+    static let thresholds = [5, 10, 15, 20, 25, 30, 50, 75, 100]
+    static let defaultThreshold = 25
+    let threshold: Int
     private var cpuSince: Double?
-    private var rendererCPUSince: Double?
     private var lastTick: Double?
     private var identity: String?
 
+    init(threshold: Int = defaultThreshold) {
+        self.threshold = Self.thresholds.contains(threshold) ? threshold : Self.defaultThreshold
+    }
+
     mutating func reset() {
-        cpuSince = nil; rendererCPUSince = nil
-        lastTick = nil; identity = nil
+        cpuSince = nil
+        lastTick = nil
+        identity = nil
     }
 
     mutating func evaluate(now: Double, identity current: String, background: Bool,
-                           playback: String, cpu: Double?, rendererCPU: Double?) -> String? {
+                           playback: String, cpu: Double?) -> String? {
         if identity != current || (lastTick.map { now - $0 > 45 || now < $0 } ?? false) { reset() }
-        identity = current; lastTick = now
-        guard background, playback == "paused" || playback == "stopped" else {
-            cpuSince = nil; rendererCPUSince = nil
+        identity = current
+        lastTick = now
+        guard background, playback == "paused" || playback == "stopped",
+              let cpu, cpu >= Double(threshold) else {
+            cpuSince = nil
             return nil
         }
-        if let cpu, cpu >= cpuThreshold {
-            if cpuSince == nil { cpuSince = now }
-        } else { cpuSince = nil }
-        if let rendererCPU, rendererCPU >= rendererCPUThreshold {
-            if rendererCPUSince == nil { rendererCPUSince = now }
-        } else { rendererCPUSince = nil }
-        if let since = rendererCPUSince, now - since >= sustainedSeconds { return "sustained_renderer_cpu" }
-        if let since = cpuSince, now - since >= sustainedSeconds { return "sustained_cpu" }
+        if let since = cpuSince {
+            if now - since >= 90 { return "sustained_cpu" }
+        } else { cpuSince = now }
         return nil
     }
 }

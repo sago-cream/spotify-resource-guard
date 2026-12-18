@@ -70,8 +70,9 @@ struct Sample {
     let processes: [String: UInt64]
 }
 var previous: Sample?
-var policy = GuardPolicy()
+var policy = GuardPolicy(threshold: UserDefaults.standard.integer(forKey: "cpuThreshold"))
 var lastAbsent = false
+var requestedAccess = false
 
 func tick() {
     autoreleasepool {
@@ -95,31 +96,32 @@ func tick() {
         let counters = Dictionary(uniqueKeysWithValues: current.map { ("\($0.pid):\($0.birth)", $0.cpu_ns) })
         let elapsed = previous.map { now - $0.time } ?? 0
         var cpu: Double?
-        var rendererCPU: Double?
         if let prev = previous, elapsed > 0, elapsed <= 45 {
-            var total: UInt64 = 0, render: UInt64 = 0
+            var total: UInt64 = 0
             for metric in current {
                 if let old = prev.processes["\(metric.pid):\(metric.birth)"], metric.cpu_ns >= old {
                     total += metric.cpu_ns - old
-                    if metric.renderer != 0 { render += metric.cpu_ns - old }
                 }
             }
             cpu = Double(total) / 1e9 / elapsed * 100
-            rendererCPU = Double(render) / 1e9 / elapsed * 100
         }
         previous = Sample(time: now, processes: counters)
         let footprint = current.reduce(UInt64(0)) { $0 + $1.footprint }
+        // Request Automation access only when a running Spotify can answer.
+        if !once && !requestedAccess {
+            requestedAccess = true
+            let target = NSAppleEventDescriptor(processIdentifier: app.processIdentifier)
+            _ = AEDeterminePermissionToAutomateTarget(target.aeDesc, fourCC("core"), fourCC("getd"), true)
+        }
         let state = playbackState(pid: app.processIdentifier)
         let background = NSWorkspace.shared.frontmostApplication?.processIdentifier != app.processIdentifier && !app.isActive
         let identity = "\(app.processIdentifier):\(current[0].birth)"
         let reason = policy.evaluate(now: now, identity: identity, background: background,
-                                     playback: state, cpu: cpu, rendererCPU: rendererCPU)
+                                     playback: state, cpu: cpu)
         var entry: [String: Any] = ["time": timestamp, "pid": app.processIdentifier,
             "playback": state, "background": background, "footprint_bytes": footprint,
-            "renderer_footprint_bytes": current.filter { $0.renderer != 0 }.reduce(UInt64(0)) { $0 + $1.footprint },
             "process_count": count, "dry_run": dryRun, "action": "observe"]
         if let cpu { entry["cpu_percent"] = cpu }
-        if let rendererCPU { entry["renderer_cpu_percent"] = rendererCPU }
         if let reason {
             entry["reason"] = reason
             if dryRun { entry["action"] = "would_quit" }

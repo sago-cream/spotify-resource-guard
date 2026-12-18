@@ -29,8 +29,7 @@ int guard_metrics(int32_t root, GuardMetric *output, int capacity) {
         __uint128_t ticks = (__uint128_t)info.ri_user_time + info.ri_system_time;
         uint64_t cpu_ns = (uint64_t)(ticks * timebase.numer / timebase.denom);
         output[written++] = (GuardMetric){queue[i], info.ri_proc_start_abstime,
-            cpu_ns, info.ri_phys_footprint,
-            strstr(path, "(Renderer)") != NULL};
+            cpu_ns, info.ri_phys_footprint};
     }
     return written;
 }

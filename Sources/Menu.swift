@@ -5,7 +5,7 @@ final class Monitor: ObservableObject {
     static let shared = Monitor()
     @Published var summary = "Checking Spotify…"
     @Published var cpu = ""
-    @Published var paused = false
+    @Published var threshold = policy.threshold
     @Published var login = SMAppService.mainApp.status
     @Published var error: String?
     private var timer: Timer?
@@ -48,7 +48,7 @@ final class Monitor: ObservableObject {
                 return
             }
             if !UserDefaults.standard.bool(forKey: "configuredLogin") {
-                if login == .notRegistered { setLogin(true) }
+                if login != .enabled && login != .requiresApproval { setLogin(true) }
                 UserDefaults.standard.set(true, forKey: "configuredLogin")
             }
         }
@@ -59,15 +59,15 @@ final class Monitor: ObservableObject {
 
     func sample() {
         login = SMAppService.mainApp.status
-        if !paused { tick() }
+        tick()
     }
 
-    func togglePause() {
-        paused.toggle()
+    func setThreshold(_ value: Int) {
+        guard threshold != value else { return }
+        policy = GuardPolicy(threshold: value)
         previous = nil
-        policy.reset()
-        lastAbsent = false
-        if !paused { sample() }
+        threshold = policy.threshold
+        UserDefaults.standard.set(threshold, forKey: "cpuThreshold")
     }
 }
 
@@ -105,22 +105,24 @@ struct GuardApp: App {
     @ObservedObject private var monitor = Monitor.shared
 
     var body: some Scene {
-        MenuBarExtra("Spotify Resource Guard", systemImage: monitor.paused ? "pause.circle" : "shield.lefthalf.filled") {
-            Text(monitor.paused ? "Guard paused" : monitor.summary)
-            if !monitor.paused && !monitor.cpu.isEmpty { Text(monitor.cpu) }
+        MenuBarExtra("Spotify Resource Guard", systemImage: "shield.lefthalf.filled") {
+            Text(monitor.summary)
+            if !monitor.cpu.isEmpty { Text(monitor.cpu) }
             Divider()
-            Button(monitor.paused ? "Resume Monitoring" : "Pause Monitoring") { monitor.togglePause() }
+            Menu("CPU Threshold · \(monitor.threshold)%") {
+                Picker("CPU Threshold", selection: Binding(get: { monitor.threshold }, set: monitor.setThreshold)) {
+                    ForEach(GuardPolicy.thresholds, id: \.self) { value in
+                        Text(value == GuardPolicy.defaultThreshold ? "\(value)% (Default)" : "\(value)%").tag(value)
+                    }
+                }.pickerStyle(.inline)
+            }
             Toggle("Start at Login", isOn: Binding(get: { monitor.login == .enabled }, set: monitor.setLogin))
             if let error = monitor.error { Text(error) }
             if monitor.login == .requiresApproval || monitor.error != nil {
                 Button("Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
             }
-            Button("Automation Settings…") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
-            }
-            Button("Show Logs") { NSWorkspace.shared.open(logs) }
             Divider()
-            Button("Quit Spotify Resource Guard") { NSApp.terminate(nil) }.keyboardShortcut("q")
+            Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
     }
 }
