@@ -1,13 +1,13 @@
 #!/bin/zsh
-set -euo pipefail
+set -eu
+if command -v brew >/dev/null && brew list --cask spotify-resource-guard >/dev/null 2>&1; then
+  brew uninstall --cask spotify-resource-guard
+elif [[ -d "/Applications/Spotify Resource Guard.app" ]]; then
+  echo "Turn off Start at Login, quit Spotify Resource Guard, then move it from Applications to Trash."
+fi
 for label in dev.hsichen.spotify-idle-guard dev.hsichen.spotify-resource-guard; do
   if launchctl print "gui/$UID/$label" >/dev/null 2>&1; then
     launchctl bootout "gui/$UID/$label"
   fi
+  rm -f "$HOME/Library/LaunchAgents/$label.plist"
 done
-python3 - <<'PY'
-from pathlib import Path
-for label in ('dev.hsichen.spotify-idle-guard', 'dev.hsichen.spotify-resource-guard'):
-    (Path.home()/'Library/LaunchAgents'/f'{label}.plist').unlink(missing_ok=True)
-print('Spotify Resource Guard disabled. App, source and logs are preserved.')
-PY

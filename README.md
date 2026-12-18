@@ -1,26 +1,25 @@
 # Spotify Resource Guard
 
-A small native macOS agent that gracefully quits Spotify when it remains paused or stopped in the background and consumes sustained CPU resources.
+A Mac menu bar app that quits Spotify when it’s paused or stopped in the background and keeps using too much CPU. It leaves playback alone and has no idle timeout.
 
-## Quick start on Mac
+## Install
 
-1. [Download the ZIP](https://codeload.github.com/sago-cream/spotify-resource-guard/zip/refs/heads/main) and unzip it in Downloads.
-2. Double-click **Install.command** in the extracted folder. If Apple offers to install Command Line Tools, finish that first and double-click again.
-3. Once the guard is registered, open Spotify and click **Allow** when macOS asks for access. The guard starts automatically at login.
+**[Download the signed and notarized Mac app](https://github.com/sago-cream/spotify-resource-guard/releases/latest/download/SpotifyResourceGuard.dmg)** · macOS 13 or later · Apple silicon and Intel
 
-If macOS blocks the downloaded script, review it first, then paste this into Terminal with the folder still in Downloads:
+Open the disk image, drag **Spotify Resource Guard** into **Applications**, then open the app from there. No compiler required.
 
-```sh
-zsh ~/Downloads/spotify-resource-guard-main/Install.command
-```
-
-Already have Git and repository access? Run this in Terminal instead:
+Or use Homebrew:
 
 ```sh
-git clone https://github.com/sago-cream/spotify-resource-guard.git && cd spotify-resource-guard && ./Install.command
+brew install --cask sago-cream/tap/spotify-resource-guard
+open "/Applications/Spotify Resource Guard.app"
 ```
 
-To check permissions, open **System Settings → Privacy & Security → Automation** and allow the guard to control Spotify. Without permission it leaves Spotify running.
+Open Spotify and click **Allow** when macOS asks for permission. Click the shield in the menu bar to check playback and CPU usage, pause monitoring, or change **Start at Login**. Login is enabled on first launch. If macOS asks for approval, open **System Settings → General → Login Items**.
+
+If playback is unavailable, use **Automation Settings** in the shield menu and allow Spotify Resource Guard to control Spotify. Without access the guard leaves Spotify running.
+
+Upgrading from the previous script installer? The first launch stops the old login agent and moves its registration to Trash. You can remove the old app in your home folder’s Applications directory. The new signed app may need fresh Automation permission.
 
 ## When Spotify quits
 
@@ -35,36 +34,21 @@ CPU and physical footprint are measured through macOS libproc for Spotify and it
 
 When Spotify is absent, the guard only checks running applications; it spawns no polling commands. Native metrics avoid running `ps`, Swift, Python or AppleScript interpreters every interval. Two sample logs are retained, capped at approximately 5 MiB each. Logs contain resource measurements and playback state, without track metadata.
 
-## Installation details and testing
+## Update or remove
 
-Requires macOS and Xcode Command Line Tools:
+Quit the guard from its menu before upgrading. Use `brew upgrade --cask spotify-resource-guard` or replace the app from the latest disk image, then reopen it.
 
-```sh
-./install.sh
-```
+To remove it, turn off **Start at Login** and quit the app. Run `brew uninstall --cask spotify-resource-guard` or move the manually installed app to Trash. Logs remain in `~/Library/Logs/Spotify Resource Guard` and the latest sample in `~/Library/Application Support/Spotify Resource Guard/status.json`.
 
-This compiles and runs checks, installs `~/Applications/Spotify Resource Guard.app`, and registers `~/Library/LaunchAgents/dev.hsichen.spotify-resource-guard.plist` to run at login and restart if it exits. Re-running installation replaces this guard and resets its timers. When upgrading from Spotify Idle Guard, the installer unloads the legacy job, moves its logs and state to the new directories, and retains its bundle/signing identifier for macOS Automation consent. Previous generated app bundles and plists are retained under `build/install.*` for rollback.
+## Build and test
+
+With Xcode installed, run the universal build and policy checks, then package a local ad hoc build:
 
 ```sh
 ./build.sh
-"$HOME/Applications/Spotify Resource Guard.app/Contents/MacOS/spotify-resource-guard" --once --dry-run
+./scripts/package.sh 1.0.0
 ```
 
-The dry run observes one sample and cannot quit Spotify. Avoid launching a second continuous guard while the installed agent is running.
+For a release, export `SIGN_IDENTITY` (Developer ID Application) and `NOTARY_PROFILE` (a notarytool Keychain profile) before packaging. Run `./scripts/notarize.sh` to notarize and staple both the app and disk image. Publish the versioned DMG and a copy named `SpotifyResourceGuard.dmg` for the stable download link. Update the Homebrew cask with the versioned URL and final SHA-256.
 
-## Status and disable
-
-To disable the guard, open Terminal, type `zsh ` (including the space), drag **uninstall.sh** from the extracted folder into Terminal and press Return.
-
-- Current state: `~/Library/Application Support/Spotify Resource Guard/status.json`
-- Samples: `~/Library/Logs/Spotify Resource Guard/samples.ndjson`
-- Previous samples: `~/Library/Logs/Spotify Resource Guard/samples.previous.ndjson`
-- Agent errors: `~/Library/Logs/Spotify Resource Guard/launchd-error.log`
-
-```sh
-./uninstall.sh
-```
-
-This unloads the agent and removes its login registration. The app, source and logs remain available.
-
-The original resource investigation is in `evidence/report.md` and `evidence/summary.json`. Raw exported traces remain local in `evidence/` and are excluded from Git.
+The original resource investigation is in `evidence/report.md` and `evidence/summary.json`.
